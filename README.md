@@ -7,7 +7,15 @@
   <img src="https://media.tenor.com/hcI3W7YppHEAAAAi/flowers-glitter.gif" width="115"/>
 </div>
 
+namespace Exam21App.Models;
 
+public class Student
+{
+    public int Id { get; set; }
+    public string FullName { get; set; } = "";
+    public int CourseId { get; set; }
+    public string PaymentStatus { get; set; } = "Не оплачено";
+}
 
 
 using System.Text.Json;
