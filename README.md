@@ -10,6 +10,21 @@
 namespace Exam21App.Models;
 
 
+
+
+builder.Services.AddSingleton<DataService>();
+
+
+
+using Exam21App.Services;
+
+
+
+
+
+
+
+
 @page
 @model IndexModel
 @{
