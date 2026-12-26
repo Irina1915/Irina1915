@@ -9,6 +9,140 @@
 
 namespace Exam21App.Models;
 
+
+
+
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Exam21App.Models;
+using Exam21App.Services;
+
+namespace Exam21App.Pages;
+
+public class IndexModel : PageModel
+{
+    private readonly DataService _dataService;
+
+    public IndexModel(DataService dataService)
+    {
+        _dataService = dataService;
+    }
+
+    public List<Course> Courses { get; set; } = new();
+    public List<StudentView> Students { get; set; } = new();
+
+    public int TotalStudents { get; set; }
+    public int UnpaidCount { get; set; }
+    public int UnpaidSum { get; set; }
+    public int TotalSum { get; set; }
+
+    [BindProperty(SupportsGet = true)]
+    public string CourseFilter { get; set; } = "";
+
+    [BindProperty(SupportsGet = true)]
+    public string StatusFilter { get; set; } = "";
+
+    [TempData]
+    public string? Error { get; set; }
+
+    public void OnGet()
+    {
+        var data = _dataService.Load();
+        Courses = data.Courses;
+
+        // Фильтрация
+        Students = data.Students
+            .Select(s => new StudentView
+            {
+                Id = s.Id,
+                FullName = s.FullName,
+                PaymentStatus = s.PaymentStatus,
+                Course = data.Courses.FirstOrDefault(c => c.Id == s.CourseId)
+            })
+            .Where(s => s.Course != null)
+            .Where(s => string.IsNullOrEmpty(CourseFilter) || s.Course!.Id.ToString() == CourseFilter)
+            .Where(s => string.IsNullOrEmpty(StatusFilter) || s.PaymentStatus == StatusFilter)
+            .Select(s => new StudentView
+            {
+                Id = s.Id,
+                FullName = s.FullName,
+                PaymentStatus = s.PaymentStatus,
+                CourseName = s.Course!.Name,
+                StartDate = s.Course.StartDate,
+                Price = s.Course.Price
+            })
+            .ToList();
+
+        // Статистика по всем данным
+        TotalStudents = data.Students.Count;
+        UnpaidCount = data.Students.Count(s => s.PaymentStatus == "Не оплачено");
+        UnpaidSum = data.Students
+            .Where(s => s.PaymentStatus == "Не оплачено")
+            .Sum(s => data.Courses.FirstOrDefault(c => c.Id == s.CourseId)?.Price ?? 0);
+        TotalSum = data.Students
+            .Sum(s => data.Courses.FirstOrDefault(c => c.Id == s.CourseId)?.Price ?? 0);
+    }
+
+    public IActionResult OnPostToggle(int id)
+    {
+        var data = _dataService.Load();
+        var student = data.Students.FirstOrDefault(s => s.Id == id);
+        if (student != null)
+        {
+            student.PaymentStatus = student.PaymentStatus == "Оплачено" ? "Не оплачено" : "Оплачено";
+            _dataService.Save(data);
+        }
+        return RedirectToPage();
+    }
+
+    public IActionResult OnPostAdd(string fullName, int courseId, string paymentStatus)
+    {
+        // Серверная валидация
+        if (string.IsNullOrWhiteSpace(fullName) || fullName.Trim().Length < 5 || !fullName.Contains(' '))
+        {
+            Error = "Некорректное ФИО (минимум 5 символов и наличие пробела)";
+            return RedirectToPage();
+        }
+
+        if (paymentStatus != "Оплачено" && paymentStatus != "Не оплачено")
+        {
+            Error = "Некорректный статус оплаты";
+            return RedirectToPage();
+        }
+
+        var data = _dataService.Load();
+        if (!data.Courses.Any(c => c.Id == courseId))
+        {
+            Error = "Несуществующий курс";
+            return RedirectToPage();
+        }
+
+        var newId = data.Students.Any() ? data.Students.Max(s => s.Id) + 1 : 1;
+        data.Students.Add(new Student
+        {
+            Id = newId,
+            FullName = fullName.Trim(),
+            CourseId = courseId,
+            PaymentStatus = paymentStatus
+        });
+        _dataService.Save(data);
+        return RedirectToPage();
+    }
+}
+
+public class StudentView
+{
+    public int Id { get; set; }
+    public string FullName { get; set; } = "";
+    public string PaymentStatus { get; set; } = "";
+    public Course? Course { get; set; }
+    public string CourseName { get; set; } = "";
+    public string StartDate { get; set; } = "";
+    public int Price { get; set; }
+}
+
+
+
 public class Student
 {
     public int Id { get; set; }
