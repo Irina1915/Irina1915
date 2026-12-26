@@ -10,7 +10,104 @@
 namespace Exam21App.Models;
 
 
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Учёт слушателей";
+}
 
+<h1>Учёт слушателей и оплат</h1>
+
+<div class="stats">
+    <p><b>Статистика:</b></p>
+    <p>Всего слушателей: @Model.TotalStudents</p>
+    <p>Количество неоплаченных: @Model.UnpaidCount</p>
+    <p>Сумма неоплаченных (руб.): @Model.UnpaidSum</p>
+    <p>Общая сумма (руб.): @Model.TotalSum</p>
+</div>
+
+<form method="get">
+    <label>Курс:
+        <select name="courseId">
+            <option value="">Все</option>
+            @foreach (var c in Model.Courses)
+            {
+                <option value="@c.Id" selected="@(Model.CourseFilter == c.Id.ToString())">@c.Name</option>
+            }
+        </select>
+    </label>
+    <label>Оплата:
+        <select name="paymentStatus">
+            <option value="">Все</option>
+            <option value="Оплачено" selected="@(Model.StatusFilter == "Оплачено")">Оплачено</option>
+            <option value="Не оплачено" selected="@(Model.StatusFilter == "Не оплачено")">Не оплачено</option>
+        </select>
+    </label>
+    <button type="submit">Фильтр</button>
+    <a href="/">Сброс</a>
+</form>
+
+<table>
+    <thead>
+        <tr>
+            <th>№</th><th>Слушатель</th><th>Курс</th><th>Дата</th><th>Стоимость</th><th>Статус</th><th>Действие</th>
+        </tr>
+    </thead>
+    <tbody>
+    @{ int i = 1; }
+    @foreach (var s in Model.Students)
+    {
+        <tr>
+            <td>@i</td>
+            <td>@s.FullName</td>
+            <td>@s.CourseName</td>
+            <td>@s.StartDate</td>
+            <td>@s.Price</td>
+            <td>@s.PaymentStatus</td>
+            <td>
+                <form method="post" asp-page-handler="Toggle" asp-route-id="@s.Id">
+                    <button type="submit">@(s.PaymentStatus == "Оплачено" ? "Отменить" : "Оплатить")</button>
+                </form>
+            </td>
+        </tr>
+        i++;
+    }
+    </tbody>
+</table>
+
+<div class="form-container">
+    <h2>Добавить слушателя</h2>
+    @if (!string.IsNullOrEmpty(Model.Error))
+    {
+        <p style="color:red;">@Model.Error</p>
+    }
+    <form method="post" asp-page-handler="Add">
+        <label>ФИО: <input name="fullName" required /></label><br><br>
+        <label>Курс:
+            <select name="courseId">
+                @foreach (var c in Model.Courses)
+                {
+                    <option value="@c.Id">@c.Name (@c.Price руб.)</option>
+                }
+            </select>
+        </label><br><br>
+        <label>Оплата:
+            <select name="paymentStatus">
+                <option value="Не оплачено">Не оплачено</option>
+                <option value="Оплачено">Оплачено</option>
+            </select>
+        </label><br><br>
+        <button type="submit">Добавить</button>
+    </form>
+</div>
+
+<style>
+    body { font-family: Arial; margin: 20px; }
+    table { border-collapse: collapse; width: 100%; margin: 20px 0; }
+    th, td { border: 1px solid #ccc; padding: 8px; }
+    th { background: #f4f4f4; }
+    .stats { background: #eef; padding: 10px; border: 1px solid #99c; margin-bottom: 20px; }
+</style>
 
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
